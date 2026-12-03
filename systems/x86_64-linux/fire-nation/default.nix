@@ -339,7 +339,7 @@ in
           enable = true;
           listen_uri = "127.0.0.1:3002";
         };
-        # 6060 is the module default, and grimmory publishes 127.0.0.1:6060
+        # 6060 is the module default, and grimmory publishes 6060 on the LAN
         general.prometheus.listen_port = 6061;
         lapi.credentialsFile = "/var/lib/crowdsec/state/local_api_credentials.yaml";
         capi.credentialsFile = "/var/lib/crowdsec/state/online_api_credentials.yaml";

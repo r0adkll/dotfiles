@@ -135,7 +135,9 @@ in
       image = "docker.io/grimmory/grimmory:latest";
       uid = 1015;
       port = 6060;
-      hostPort = 6060;
+      # on the LAN, not just 127.0.0.1: the Kobo syncs from http://192.168.1.202:6060/api/kobo/<token>,
+      # since it can't get past Cloudflare Access on the public route
+      lanPorts = [ "6060:6060" ];
       access = "public";
       subdomain = "grimmory";
       state."" = "/app/data";
