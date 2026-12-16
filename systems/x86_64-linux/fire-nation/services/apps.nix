@@ -1,8 +1,18 @@
 # Home Assistant, the Discord bot, and identity (Pocket ID + tinyauth).
 { ... }:
 {
+  # Home Assistant is host-networked and rootful, so it isn't a routed service: this is its
+  # private route (tailnet/LAN only). HA has its own login, and tinyauth would break the
+  # companion app. HA accepts the proxied requests only with, in its configuration.yaml:
+  #   http: { use_x_forwarded_for: true, trusted_proxies: [127.0.0.1] }
+  firenation.routes.homeassistant = {
+    subdomain = "home";
+    port = 8123;
+  };
+
   firenation.services = {
-    # Host networking for device discovery; reached directly on :8123 (firewall already open).
+    # Host networking for device discovery; LAN clients also reach it directly on :8123
+    # (firewall open in default.nix).
     homeassistant = {
       image = "ghcr.io/home-assistant/home-assistant:stable";
       identity = "image";

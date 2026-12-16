@@ -49,7 +49,6 @@ in
     443 # caddy
     3002 # crowdsec API
     6061 # crowdsec metrics
-    8123 # homeassistant (host network)
   ];
 
   # Local Custom Configurations
