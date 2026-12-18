@@ -243,6 +243,42 @@ in
     }";
   };
 
+  # The module's crowdsec-update-hub only refreshes the index, so the installed rules
+  # never upgrade, then reloads crowdsec as the unprivileged crowdsec user. The module
+  # also gives crowdsec no ExecReload, so that reload fails even as root
+  # (NixOS/nixpkgs#473707). Instead, upgrade the installed items and restart crowdsec only
+  # when they changed: a restart also restarts the firewall bouncer through
+  # crowdsec-bouncer-enroll. `+` runs just the restart as root.
+  systemd.services.crowdsec-update-hub.serviceConfig =
+    let
+      # the module's wrapper, which passes cscli its generated config
+      cscli = lib.getExe (
+        lib.findFirst (p: (p.name or "") == "cscli")
+          (throw "the crowdsec module no longer puts its cscli wrapper in systemPackages")
+          config.environment.systemPackages
+      );
+      upgrade = pkgs.writeShellScript "crowdsec-hub-upgrade" ''
+        set -euo pipefail
+        ${cscli} --error hub update
+        before=$(${cscli} hub list -o raw)
+        ${cscli} --error hub upgrade
+        if [ "$(${cscli} hub list -o raw)" != "$before" ]; then
+          echo "hub items upgraded; restarting crowdsec"
+          touch "$RUNTIME_DIRECTORY/changed"
+        fi
+      '';
+      restart = pkgs.writeShellScript "crowdsec-restart-if-upgraded" ''
+        if [ -e /run/crowdsec-update-hub/changed ]; then
+          ${config.systemd.package}/bin/systemctl try-restart crowdsec.service
+        fi
+      '';
+    in
+    {
+      RuntimeDirectory = "crowdsec-update-hub";
+      ExecStart = lib.mkForce "${upgrade}";
+      ExecStartPost = lib.mkForce "+${restart}";
+    };
+
   # Registers each bouncer's sops key with the local API, once; stands in for
   # the module's registerBouncer (see the bouncer config above). The Caddy bouncer
   # is the edge's (firenation/edge.nix).

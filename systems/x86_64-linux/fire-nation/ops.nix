@@ -201,6 +201,7 @@ in
         "tailscaled"
         "crowdsec"
         "crowdsec-firewall-bouncer"
+        "crowdsec-update-hub"
         "zfs-health-check"
       ]
       (_: {
