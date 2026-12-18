@@ -1,0 +1,43 @@
+diff --git a/main.go b/main.go
+index 38a5308..1e7ec2f 100644
+--- a/main.go
++++ b/main.go
+@@ -93,6 +93,7 @@ var errAbortBatch = errors.New("abort batch")
+ var errNavigateAborted = errors.New("navigate aborted")
+ var errUnexpectedDownload = errors.New("unexpected download")
+ var errCouldNotLoadPhoto = errors.New("photo page failed to load within timeout")
++var errDownloadDidNotStart = errors.New("download did not start")
+ var fromDate time.Time
+ var toDate time.Time
+ var loc GPhotosLocale
+@@ -1306,7 +1307,7 @@ func (s *Session) startDownload(ctx context.Context, log zerolog.Logger, imageId
+ 				requestTimer = time.NewTimer(100 * time.Millisecond)
+ 			}
+ 		case <-timeoutTimer.C:
+-			return NewDownload{}, nil, fmt.Errorf("timeout waiting for download to start for %v", imageId)
++			return NewDownload{}, nil, fmt.Errorf("%w: timeout waiting for download to start for %v", errDownloadDidNotStart, imageId)
+ 		case newDownload := <-downloadChan:
+ 			log.Trace().Msgf("downloadChan: %v", newDownload)
+ 			log.Debug().Int64("duration", time.Since(start).Milliseconds()).Str("GUID", newDownload.GUID).Msgf("download started")
+@@ -2141,7 +2142,7 @@ func (s *Session) downloadWorker(workerId int, jobs <-chan Job, resultChan chan<
+ 				isConsecutive = true
+ 				if errors.Is(err, errAbortBatch) {
+ 					break
+-				} else if errors.Is(err, errAlreadyDownloaded) || errors.Is(err, errStillProcessing) || errors.Is(err, errCouldNotLoadPhoto) {
++				} else if errors.Is(err, errAlreadyDownloaded) || errors.Is(err, errStillProcessing) || errors.Is(err, errCouldNotLoadPhoto) || errors.Is(err, errDownloadDidNotStart) {
+ 					if errors.Is(err, errStillProcessing) {
+ 						// Old highlight videos are no longer available
+ 						log.Info().Msg("skipping generated highlight video that Google cannot be downloaded")
+@@ -2154,6 +2155,12 @@ func (s *Session) downloadWorker(workerId int, jobs <-chan Job, resultChan chan<
+ 						// will try the item again.
+ 						log.Warn().Err(err).Msg("skipping photo whose page failed to load — Google Photos rendering bug")
+ 						isConsecutive = false
++					} else if errors.Is(err, errDownloadDidNotStart) {
++						// Some items never start a download, however often the
++						// button is pressed. Skip them like the above; the next
++						// run tries again.
++						log.Warn().Err(err).Msg("skipping item whose download never started")
++						isConsecutive = false
+ 					}
+ 					downloadedItemId = ""
+ 				} else if err != nil {

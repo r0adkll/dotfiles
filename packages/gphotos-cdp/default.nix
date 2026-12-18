@@ -27,6 +27,9 @@ buildGoModule {
     # A Google filename with slashes ("9/11/13 - 1") reaches disk as just its last part
     # ("13 - 1.jpg"), which failed the name check and so the whole sync. Not upstream yet.
     ./slash-in-filename.patch
+    # One item's download never started, and that timeout was fatal to every run.
+    # Skip it like a page that won't load; gphotos-sync alerts if many are skipped.
+    ./skip-download-that-never-starts.patch
   ];
 
   nativeBuildInputs = lib.optional stdenv.hostPlatform.isLinux makeWrapper;

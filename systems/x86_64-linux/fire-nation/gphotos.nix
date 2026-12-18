@@ -89,6 +89,13 @@ let
         touch ${needsLogin}
         echo "Google sign-in expired; sign in again at ${loginUrl}"
       fi
+      # The patched gphotos-cdp skips an item whose download never starts. One or two
+      # stuck items are normal; many mean Google changed its download flow.
+      skipped=$(grep -c 'skipping item whose download never started' "$log" || true)
+      if [ "$status" -eq 0 ] && [ "$skipped" -gt 5 ]; then
+        echo "$skipped items never started downloading; Google may have changed its site"
+        status=1
+      fi
       exit "$status"
     '';
   };
