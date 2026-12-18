@@ -221,7 +221,21 @@ in
         ExecStart = "${notify} %i user";
       };
     };
-    # an image that fails to come back after an update is rolled back and fails this unit
-    podman-auto-update.Unit.OnFailure = onFailure;
+    # An image that fails to come back after an update is rolled back and fails this unit.
+    # GHCR answers some anonymous manifest checks with a 429 (retry-after under 1ms), and
+    # one failed check fails the whole run, so retry up to 3 times before alerting. direct
+    # skips the failed state between tries, so OnFailure fires only for the last one.
+    podman-auto-update = {
+      Unit = {
+        OnFailure = onFailure;
+        StartLimitIntervalSec = "1h";
+        StartLimitBurst = 4;
+      };
+      Service = {
+        Restart = "on-failure";
+        RestartMode = "direct";
+        RestartSec = "2min";
+      };
+    };
   };
 }

@@ -1,8 +1,8 @@
 # qBittorrent runs inside WireGuard's network namespace, so all of its traffic goes
 # through the tunnel and its web UI is published on the wireguard container.
 #
-# Both pull from ghcr.io directly. lscr.io proxies the same images, but every lscr.io user
-# shares its rate limit, so nightly podman auto-update often failed on a 429 there.
+# Both pull from ghcr.io, which lscr.io only proxies. GHCR rate-limits anonymous manifest
+# checks either way; podman-auto-update retries those (ops.nix).
 let
   state = "/mnt/home/stacks";
 in
