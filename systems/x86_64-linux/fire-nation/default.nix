@@ -25,6 +25,12 @@ let
     "ember-island" # raidz0 SSD Cache  - /mnt/cache
     "boiling-rock" # raidz2 Media Tank - /mnt/data
   ];
+  # the crowdsec module's wrapper, which passes cscli its generated config
+  cscli = lib.getExe (
+    lib.findFirst (p: (p.name or "") == "cscli")
+      (throw "the crowdsec module no longer puts its cscli wrapper in systemPackages")
+      config.environment.systemPackages
+  );
 in
 {
   imports = [
@@ -251,12 +257,6 @@ in
   # crowdsec-bouncer-enroll. `+` runs just the restart as root.
   systemd.services.crowdsec-update-hub.serviceConfig =
     let
-      # the module's wrapper, which passes cscli its generated config
-      cscli = lib.getExe (
-        lib.findFirst (p: (p.name or "") == "cscli")
-          (throw "the crowdsec module no longer puts its cscli wrapper in systemPackages")
-          config.environment.systemPackages
-      );
       upgrade = pkgs.writeShellScript "crowdsec-hub-upgrade" ''
         set -euo pipefail
         ${cscli} --error hub update
@@ -312,6 +312,50 @@ in
         "key:${config.sops.secrets."crowdsec/bouncer-api-key".path}"
         "caddy-key:${config.sops.secrets."crowdsec/caddy-bouncer-key".path}"
       ];
+    };
+  };
+
+  # Everything at home reaches the public routes through Cloudflare, so CrowdSec sees the
+  # home IP as the client, and a burst of 404s from our own apps reads as
+  # crowdsecurity/http-probing and bans the whole house for 4h. Keep the home IP as the
+  # only entry of the `home` allowlist: LAPI drops alerts from an allowlisted IP, and
+  # `allowlists add` lifts any ban already on it. The IP is dynamic, so follow it on
+  # cloudflare-dyndns's schedule (firenation/dns.nix).
+  systemd.services.crowdsec-allow-home = {
+    description = "Keep the home IP in CrowdSec's home allowlist";
+    after = [
+      "crowdsec.service"
+      "network-online.target"
+    ];
+    requires = [ "crowdsec.service" ];
+    wants = [ "network-online.target" ];
+    startAt = "*:0/5";
+    path = [
+      pkgs.curl
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.jq
+    ];
+    script = ''
+      ip=$(curl -fsS4 --max-time 10 https://1.1.1.1/cdn-cgi/trace | sed -n 's/^ip=//p')
+      if ! [[ $ip =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+        echo "no IPv4 address in Cloudflare's trace: '$ip'" >&2
+        exit 1
+      fi
+      ${cscli} allowlists inspect home >/dev/null 2>&1 ||
+        ${cscli} allowlists create home -d "the home IP, kept current by crowdsec-allow-home"
+      listed=$(${cscli} -o json allowlists inspect home | jq -r '.items[]?.value')
+      for old in $listed; do
+        if [ "$old" != "$ip" ]; then ${cscli} allowlists remove home "$old"; fi
+      done
+      if ! grep -qxF "$ip" <<<"$listed"; then
+        ${cscli} allowlists add home "$ip" -d "home IP"
+      fi
+    '';
+    serviceConfig = {
+      Type = "oneshot";
+      User = config.services.crowdsec.user;
+      Group = config.services.crowdsec.group;
     };
   };
 
