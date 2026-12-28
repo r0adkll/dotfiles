@@ -180,6 +180,19 @@ in
       '';
     };
 
+    # Root's podman auto-update (Home Assistant). Podman ships the unit; this drop-in gives
+    # it the same retries and alert as the runner's, below.
+    podman-auto-update = {
+      inherit onFailure;
+      startLimitIntervalSec = 3600;
+      startLimitBurst = 4;
+      serviceConfig = {
+        Restart = "on-failure";
+        RestartMode = "direct";
+        RestartSec = "2min";
+      };
+    };
+
     "notify-discord@" = {
       description = "Discord alert for %i";
       serviceConfig = {

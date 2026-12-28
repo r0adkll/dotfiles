@@ -239,6 +239,12 @@ in
     # Podman + the quadlet generator
     virtualisation.quadlet.enable = true;
 
+    # Root's podman has its own timer: the runner's (below) can't see rootful services.
+    virtualisation.quadlet.autoUpdate = {
+      enable = lib.any (s: s.rootful && s.autoUpdate) (lib.attrValues services);
+      calendar = "*-*-* 04:00:00";
+    };
+
     home-manager.sharedModules = [ inputs.quadlet-nix.homeManagerModules.quadlet ];
     home-manager.users.${cfg.runner} = {
       virtualisation.quadlet.autoUpdate = {
