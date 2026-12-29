@@ -5,6 +5,11 @@ keys:
   # fire-nation host key, from /etc/ssh/ssh_host_ed25519_key (readable by root only)
   - &host_fire_nation age146wv9e848h7q3aldl9v7gu70u2j8yqfmhjruwsdp7plracn5eecsz098hs
 creation_rules:
+  # ultramar's own secrets: the server doesn't need them
+  - path_regex: homes/aarch64-darwin/r0adkll@ultramar/secrets/[^/]+\.yaml$
+    key_groups:
+      - age:
+        - *r0adkll
   - path_regex: secrets/[^/]+\.yaml$
     key_groups:
       - age:
