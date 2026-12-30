@@ -8,6 +8,7 @@
     ./abs-test.nix
     ./photos.nix
     ./apps.nix
+    ./printdesk.nix
     ./homepage.nix
   ];
 }
