@@ -8,9 +8,9 @@
       enable = false;
       description = "Print projects";
       strategy = "sso";
-      # UNDECIDED (owner's call): Cloudflare Access is off. The desktop app and the CLI send only
-      # a Printdesk bearer token, which Access would turn away before it reached the server, and
-      # every API route already needs a session or a token. Moot while the route is private;
+      # Cloudflare Access is off for now (decided 2026-12-30). The desktop app and the CLI send
+      # only a Printdesk bearer token, which Access would turn away before it reached the server,
+      # and every API route already needs a session or a token. Moot while the route is private;
       # it matters once access = "public". Turning it on means an Access application in
       # Cloudflare, its id in firenation.azulon.cloudflare.accessAppIds (services/apps.nix), and
       # either appToken = true with the apps sending an Access service token, or apps that only
