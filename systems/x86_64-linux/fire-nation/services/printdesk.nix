@@ -45,7 +45,9 @@
       # the server refuses to start with an issuer and no allow-list
       PRINTDESK_OIDC_ALLOWED = "veedubusc@gmail.com";
     };
-    # value comes from scripts/printdesk-setup.sh, which writes it with sops
+    # values come from scripts/printdesk-setup.sh, which writes them with sops
     secrets.env.PRINTDESK_OIDC_CLIENT_SECRET = "printdesk/oidc-client-secret";
+    # encrypts printer access codes in the database: never replace it
+    secrets.env.PRINTDESK_SECRET_KEY = "printdesk/secret-key";
   };
 }
