@@ -44,6 +44,9 @@ in
     inputs.sops-nix.nixosModules.sops
   ];
 
+  # BlueZ for Home Assistant, which drives the onboard adapter over the host's D-Bus
+  hardware.bluetooth.enable = true;
+
   firenation.enable = true;
   firenation.edge.enable = true;
   # Only Let's Encrypt (Caddy's wildcard) may issue for the zone; Cloudflare adds CAA
