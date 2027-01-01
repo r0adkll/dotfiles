@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791949965,
-        "narHash": "sha256-oOhSphxm6nnC4uQ8XEAwGNOvUN8nDSzJFJD5fSc+yN4=",
+        "lastModified": 1798654475,
+        "narHash": "sha256-JOrRIaLMUh5BJW2uEBc3k35O4VU5CG4wsfMeQL3EPpk=",
         "owner": "r0adkll",
         "repo": "Azulon",
-        "rev": "6dd76ecb114979c0ffd347ad56c9f2896a9a5807",
+        "rev": "2f3e125b9ec0ac7479db90ea12193d19fdd84dbe",
         "type": "github"
       },
       "original": {
