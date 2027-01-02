@@ -49,5 +49,8 @@
     secrets.env.PRINTDESK_OIDC_CLIENT_SECRET = "printdesk/oidc-client-secret";
     # encrypts printer access codes in the database: never replace it
     secrets.env.PRINTDESK_SECRET_KEY = "printdesk/secret-key";
+    # The server runs slicers (~1 GB each) beside the JVM, and the host has no swap: a runaway
+    # slice must not starve the box. A container limit, so the JVM sizes its heap from it.
+    extraConfig.containerConfig.memory = "4g";
   };
 }
